@@ -1,12 +1,13 @@
 # 🚍 대전 시내버스 혼잡도 알림 및 경로 추천 앱
 
-> YOLO 기반 객체 인식으로 버스 내부 혼잡도를 실시간 분석하고, Firestore에 저장하여 사용자에게 대시보드로 제공하는 스마트 교통 시스템
+> YOLO 기반 객체 인식으로 버스 내부 혼잡도를 실시간 분석하고, Firestore에 저장하여 Streamlit 웹 대시보드로 제공하는 스마트 교통 시스템
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.9+-3776AB?logo=python&logoColor=white">
   <img src="https://img.shields.io/badge/YOLOv8-00FFFF?logo=yolo&logoColor=black">
   <img src="https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white">
-  <img src="https://img.shields.io/badge/PyQt5-41CD52?logo=qt&logoColor=white">
+  <img src="https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white">
+  <img src="https://img.shields.io/badge/Flask-000000?logo=flask&logoColor=white">
   <img src="https://img.shields.io/badge/Firebase-FFCA28?logo=firebase&logoColor=black">
   <img src="https://img.shields.io/badge/Leaflet-199900?logo=leaflet&logoColor=white">
 </p>
@@ -17,12 +18,12 @@
 
 대전 시내버스를 이용할 때 **버스 내부의 혼잡도를 미리 알 수 없어 발생하는 불편함**을 해결하기 위해 시작된 프로젝트입니다.
 
-서울·경기 지역은 교통카드 단말기 기반 혼잡도 안내(BIT) 서비스가 있지만, 대전광역시는 실시간 혼잡도 정보가 부족합니다. 본 프로젝트는 **카메라 + AI 객체 인식**을 통해 버스 내부 승객 수를 실시간으로 분석하고, 이를 개인 사용자에게 앱/대시보드 형태로 제공합니다.
+서울·경기 지역은 교통카드 단말기 기반 혼잡도 안내(BIT) 서비스가 있지만, 대전광역시는 실시간 혼잡도 정보가 부족합니다. 본 프로젝트는 **카메라 + AI 객체 인식**을 통해 버스 내부 승객 수를 실시간으로 분석하고, 이를 개인 사용자에게 웹 대시보드 형태로 제공합니다.
 
 > 한남대학교 정보통신공학과 2025-1 캡스톤디자인 (팀명: **똑딱이**)
 
 ### 기존 서비스와의 차별점
-- 🔍 **개인화 제공**: 공용 전광판이 아닌, 개인이 앱에서 직접 혼잡도 확인
+- 🔍 **개인화 제공**: 공용 전광판이 아닌, 개인이 웹에서 직접 혼잡도 확인
 - 🤖 **자세 기반 정밀 분석**: 객체 인식으로 승객을 실시간 분석하여 더 정밀한 내부 혼잡도 산출
 - ⚡ **자동화 파이프라인**: 촬영 → 분석 → 저장 → 표시까지 자동 처리되어 빠르고 정확한 정보 전달
 
@@ -36,23 +37,34 @@
 | 📊 혼잡도 계산 | 격자 점유율 + 객체 수를 가중 결합해 혼잡도(%) 산출 |
 | 🟢 상태 분류 | 혼잡도 %를 **쾌적 / 보통 / 혼잡** 3단계로 변환 |
 | ☁️ 실시간 저장 | 버스 번호와 함께 Firestore에 주기적으로 기록 (히스토리 + 최신값) |
-| 🖥️ 대시보드 | 즐겨찾기 버스, 실시간 혼잡도, 시간대별 그래프 표시 |
+| 🖥️ 웹 대시보드 | 즐겨찾기 버스, 실시간 혼잡도, 시간대별 그래프 표시 (Streamlit) |
 | 🗺️ 정류장 검색 | Leaflet + OpenStreetMap 기반 정류장 위치 시각화 |
 
 ---
 
 ## 🏗️ 시스템 아키텍처
 
+로컬 PC에서 YOLO로 혼잡도를 계산해 Firestore에 저장하고, Streamlit Cloud에 배포된 대시보드가 이를 실시간으로 조회·표시합니다.
+
 ```
-┌─────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│   카메라     │ ──▶ │  YOLO 객체    │ ──▶ │   혼잡도      │ ──▶ │  Firestore   │
-│ (영상 입력)  │     │   인식        │     │   계산        │     │   저장        │
-└─────────────┘     └──────────────┘     └──────────────┘     └──────┬───────┘
-                                                                      │
-                    ┌──────────────┐     ┌──────────────┐            │
-                    │  정류장 지도  │ ◀── │  대시보드     │ ◀──────────┘
-                    │  (Leaflet)   │     │  (실시간 표시)│
-                    └──────────────┘     └──────────────┘
+[ 로컬 PC ]
+┌─────────────┐     ┌──────────────┐     ┌──────────────┐
+│   카메라     │ ──▶ │  YOLO 객체    │ ──▶ │   혼잡도      │
+│ (영상 입력)  │     │   인식        │     │   계산        │
+└─────────────┘     └──────────────┘     └──────┬───────┘
+                                                 │ 저장
+                                                 ▼
+                                        ┌──────────────┐
+                                        │  Firestore   │
+                                        │   (클라우드)  │
+                                        └──────┬───────┘
+                                               │ 조회
+[ Streamlit Cloud ]                            ▼
+┌──────────────────────────────────────────────────────┐
+│  Streamlit 대시보드 (Flask 연동)                       │
+│  - 실시간 혼잡도 / 즐겨찾기 / 시간대별 그래프           │
+│  - 정류장 검색 (Leaflet + OpenStreetMap)              │
+└──────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -136,7 +148,8 @@ pip install -r requirements.txt
 ```
 ultralytics
 opencv-python
-PyQt5
+streamlit
+flask
 firebase-admin
 numpy
 ```
@@ -147,14 +160,39 @@ Firebase 콘솔에서 서비스 계정 키를 발급받아 프로젝트 루트�
 serviceAccountKey.json
 ```
 
-### 4. 실행
+### 4. 로컬 – 실시간 혼잡도 분석 실행
+로컬 PC에서 YOLO를 돌려 혼잡도를 계산하고 Firestore에 저장합니다.
 ```python
 if __name__ == "__main__":
     process_realtime_doll_video("best.pt", bus_number="314", doll_class_id=0)
 ```
-
 ```bash
 python main.py
+```
+
+### 5. 웹 대시보드 실행
+```bash
+streamlit run app.py
+```
+
+---
+
+## ☁️ 배포 (Streamlit Cloud)
+
+웹 대시보드는 GitHub 저장소와 연동하여 **Streamlit Cloud**에 배포했습니다.
+
+1. GitHub에 저장소 푸시
+2. [Streamlit Cloud](https://streamlit.io/cloud)에서 저장소 연결
+3. 메인 파일(`app.py`) 지정 후 배포
+4. Firebase 인증 키는 **Secrets**에 등록하여 사용
+
+```toml
+# .streamlit/secrets.toml (예시)
+[firebase]
+type = "service_account"
+project_id = "..."
+private_key = "..."
+client_email = "..."
 ```
 
 ---
@@ -163,16 +201,20 @@ python main.py
 
 ```
 bus-congestion-app/
-├── main.py                     # 실시간 처리 진입점
+├── main.py                     # 로컬 실시간 처리 진입점 (YOLO → Firestore)
+├── app.py                      # Streamlit 웹 대시보드
 ├── congestion/
 │   ├── grid.py                 # create_grid, is_object_in_grid
 │   ├── calculate.py            # 혼잡도 계산 로직
 │   └── visualize.py            # 시각화
+├── backend/
+│   └── flask_api.py            # Flask 연동 (데이터 처리)
 ├── db/
 │   └── firestore.py            # save_congestion_to_firestore
 ├── models/
 │   └── best.pt                 # 학습된 YOLO 모델
-├── dashboard/                  # 대시보드 (React / 웹)
+├── .streamlit/
+│   └── secrets.toml            # Firebase 인증 (git 제외)
 ├── serviceAccountKey.json      # Firebase 인증 키 (git 제외)
 ├── requirements.txt
 └── README.md
@@ -185,14 +227,17 @@ bus-congestion-app/
 **AI / 영상 처리**
 - YOLOv8n (Ultralytics), OpenCV, Python
 
-**앱 / 시각화**
-- PyQt5 (혼잡도 격자 뷰어), React (웹 대시보드)
+**웹 / 백엔드**
+- Streamlit (웹 대시보드), Flask (백엔드 연동)
 
 **데이터베이스**
 - Firebase Firestore
 
 **지도**
 - Leaflet + OpenStreetMap
+
+**배포**
+- Streamlit Cloud (GitHub 연동)
 
 **개발 도구**
 - Roboflow (데이터 라벨링), Google Colab (모델 학습)
@@ -204,7 +249,7 @@ bus-congestion-app/
 | 이름 | 역할 |
 |------|------|
 | 김기석 (팀장) | Firebase DB, 버스 관련 API 저장 및 기능 구현 |
-| 이재욱 | 앱 UI 디자인, 관련 기능 구현, DB 연동 |
+| 이재욱 | 웹 UI, 관련 기능 구현, DB 연동 |
 | 여민 | 카메라 + OpenCV + YOLO 객체 인식 구현 |
 
 > 지도교수: 유동호 교수님 (한남대학교 정보통신공학과)
