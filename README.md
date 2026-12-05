@@ -135,8 +135,8 @@ files.download("/content/runs/detect/train/weights/best.pt")
 
 ### 1. 저장소 클론
 ```bash
-git clone https://github.com/your-username/bus-congestion-app.git
-cd bus-congestion-app
+git clone https://github.com/<저장소-소유자>/<저장소명>.git
+cd capston_bus_wb
 ```
 
 ### 2. 의존성 설치
@@ -162,17 +162,15 @@ serviceAccountKey.json
 
 ### 4. 로컬 – 실시간 혼잡도 분석 실행
 로컬 PC에서 YOLO를 돌려 혼잡도를 계산하고 Firestore에 저장합니다.
+> YOLO 분석 코드와 학습 모델(`best.pt`)은 이 저장소에 포함되어 있지 않습니다. 아래는 실행 예시입니다.
 ```python
 if __name__ == "__main__":
     process_realtime_doll_video("best.pt", bus_number="314", doll_class_id=0)
 ```
-```bash
-python main.py
-```
 
 ### 5. 웹 대시보드 실행
 ```bash
-streamlit run app.py
+streamlit run streamlit_app.py
 ```
 
 ---
@@ -183,7 +181,7 @@ streamlit run app.py
 
 1. GitHub에 저장소 푸시
 2. [Streamlit Cloud](https://streamlit.io/cloud)에서 저장소 연결
-3. 메인 파일(`app.py`) 지정 후 배포
+3. 메인 파일(`streamlit_app.py`) 지정 후 배포
 4. Firebase 인증 키는 **Secrets**에 등록하여 사용
 
 ```toml
@@ -200,25 +198,14 @@ client_email = "..."
 ## 📁 프로젝트 구조
 
 ```
-bus-congestion-app/
-├── main.py                     # 로컬 실시간 처리 진입점 (YOLO → Firestore)
-├── app.py                      # Streamlit 웹 대시보드
-├── congestion/
-│   ├── grid.py                 # create_grid, is_object_in_grid
-│   ├── calculate.py            # 혼잡도 계산 로직
-│   └── visualize.py            # 시각화
-├── backend/
-│   └── flask_api.py            # Flask 연동 (데이터 처리)
-├── db/
-│   └── firestore.py            # save_congestion_to_firestore
-├── models/
-│   └── best.pt                 # 학습된 YOLO 모델
-├── .streamlit/
-│   └── secrets.toml            # Firebase 인증 (git 제외)
-├── serviceAccountKey.json      # Firebase 인증 키 (git 제외)
-├── requirements.txt
+capston_bus_wb/
+├── streamlit_app.py            # Streamlit 웹 대시보드
+├── requirements.txt            # 의존성 목록
+├── .gitignore
 └── README.md
 ```
+
+> Firebase 인증 키(`serviceAccountKey.json`, `.streamlit/secrets.toml`)는 보안을 위해 저장소에 올리지 않습니다.
 
 ---
 
